@@ -170,20 +170,20 @@
     hip_thrust:{name:'Ягодичный мост',sets:4,min:6,max:10,weight:'Вес, кг',variants:['Тренажёр','Штанга']},
     rdl_barbell:{name:'Румынская тяга со штангой',sets:3,min:8,max:10,weight:'Общий вес штанги, кг'},
     seated_db_press:{name:'Жим гантелей сидя',sets:3,min:8,max:12,weight:'Вес 1 гантели, кг'},
-    lateral_raise:{name:'Разведения гантелей в стороны',sets:3,min:12,max:20,weight:'Вес 1 гантели, кг'},
-    french_db:{name:'Французское разгибание с гантелями лёжа',sets:3,min:10,max:15,weight:'Вес 1 гантели, кг'},
+    lateral_raise:{name:'Разведения гантелей в стороны',sets:3,min:8,max:12,weight:'Вес 1 гантели, кг'},
+    french_db:{name:'Французское разгибание с гантелями лёжа',sets:3,min:8,max:12,weight:'Вес 1 гантели, кг'},
     weighted_crunch:{name:'Скручивания с гантелью',sets:3,min:10,max:15,weight:'Вес гантели, кг'},
     reverse_lunge:{name:'Обратные выпады с гантелями — длинный шаг',sets:3,min:8,max:10,perSide:true,weight:'Вес 1 гантели, кг'},
     band_pullup:{name:'Подтягивания с резинкой',sets:3,min:5,max:8,weight:'Доп. вес, кг (0 без веса)',note:'Резинка / помощь'},
     one_arm_row:{name:'Тяга гантели одной рукой с опорой',sets:3,min:8,max:12,perSide:true,weight:'Вес гантели, кг'},
     db_curl:{name:'Сгибание рук с гантелями',sets:3,min:8,max:12,weight:'Вес 1 гантели, кг'},
-    hammer_curl:{name:'Молотковые сгибания',sets:2,min:10,max:15,weight:'Вес 1 гантели, кг'},
+    hammer_curl:{name:'Молотковые сгибания',sets:2,min:8,max:12,weight:'Вес 1 гантели, кг'},
     hanging_knee_raise:{name:'Подъём коленей в висе',sets:3,min:8,max:15,weight:'Доп. вес, кг (0 без веса)'},
-    single_leg_hip:{name:'Ягодичный мост на одной ноге с гантелью',sets:3,min:10,max:15,perSide:true,weight:'Вес гантели, кг'},
+    single_leg_hip:{name:'Ягодичный мост на одной ноге с гантелью',sets:3,min:8,max:12,perSide:true,weight:'Вес гантели, кг'},
     single_leg_rdl:{name:'Румынская тяга на одной ноге с гантелью',sets:3,min:8,max:12,perSide:true,weight:'Вес гантели, кг'},
-    rear_delt_fly:{name:'Обратные разведения с гантелями грудью на скамье',sets:3,min:12,max:20,weight:'Вес 1 гантели, кг'},
-    incline_curl:{name:'Сгибание гантелей на наклонной скамье',sets:2,min:10,max:15,weight:'Вес 1 гантели, кг'},
-    overhead_triceps:{name:'Разгибание гантели из-за головы сидя',sets:3,min:10,max:15,weight:'Вес гантели, кг'}
+    rear_delt_fly:{name:'Обратные разведения с гантелями грудью на скамье',sets:3,min:8,max:12,weight:'Вес 1 гантели, кг'},
+    incline_curl:{name:'Сгибание гантелей на наклонной скамье',sets:2,min:8,max:12,weight:'Вес 1 гантели, кг'},
+    overhead_triceps:{name:'Разгибание гантели из-за головы сидя',sets:3,min:8,max:12,weight:'Вес гантели, кг'}
   };
   const plans={
     A:['hip_thrust','rdl_barbell','seated_db_press','lateral_raise','french_db','weighted_crunch'],
@@ -210,9 +210,25 @@
   function prescription(ex){return `${ex.sets} × ${ex.min}–${ex.max}${ex.perSide?' / сторона':''}`}
   function latest(id){return entries.filter(e=>e.exerciseId===id).sort((a,b)=>(b.date+b.savedAt).localeCompare(a.date+a.savedAt))[0]||null}
   function setText(e){return e.sets.map((s,i)=>`${i+1}: ${s.weight} кг × ${s.reps}`).join(' · ')}
+  function targetForToday(ex,last){
+    if(!last)return `Цель на сегодня: выбери рабочий вес и попади в диапазон ${ex.min}–${ex.max} повторов, сохраняя чистую технику и примерно 1–3 повтора в запасе.`;
+    const done=(last.sets||[]).filter(s=>Number(s.reps)>0);
+    if(!done.length)return `Цель на сегодня: попади в диапазон ${ex.min}–${ex.max} повторов с чистой техникой.`;
+    const sameWeight=done.every(s=>Number(s.weight)===Number(done[0].weight));
+    const fullSession=done.length>=ex.sets;
+    const allTop=fullSession&&done.every(s=>Number(s.reps)>=ex.max);
+    const allBelow=done.every(s=>Number(s.reps)<ex.min);
+    const w=Number(done[0].weight);
+    if(allTop&&sameWeight){
+      if(w===0)return `Цель на сегодня: немного усложни вариант/уменьши помощь и снова работай в диапазоне ${ex.min}–${ex.max}.`;
+      return `Цель на сегодня: если техника была чистой, увеличь вес на минимальный доступный шаг и снова начни ближе к ${ex.min} повторам.`;
+    }
+    if(allBelow&&sameWeight&&w>0)return `Цель на сегодня: этот вес пока тяжёлый для диапазона ${ex.min}–${ex.max}. Снизь его на минимальный шаг либо оставь только при чистой технике.`;
+    return `Цель на сегодня: оставь тот же вес и постарайся добавить 1–2 качественных повтора суммарно, пока не выйдешь на ${ex.max} во всех подходах.`;
+  }
 
   function renderExercise(){const ids=plans[workout],id=ids[index],ex=exercises[id],last=latest(id);$('#stepText').textContent=`Тренировка ${workout} · упражнение ${index+1} из ${ids.length} · ${date}`;$('#exerciseName').textContent=ex.name;$('#prescription').textContent=prescription(ex);$('#progressBar').style.width=`${((index+1)/ids.length)*100}%`;$('#weightHeader').textContent=ex.weight;$('#noteLabel').textContent=ex.note||'Комментарий';$('#noteInput').value='';$('#formError').textContent='';
-    $('#previousBox').innerHTML=last?`<strong>Последний раз:</strong> ${last.date} · ${setText(last)}${last.variant?` · ${last.variant}`:''}${last.note?` · ${last.note}`:''}`:'Предыдущих записей по этому упражнению ещё нет.';
+    $('#previousBox').innerHTML=(last?`<strong>Последний раз:</strong> ${last.date} · ${setText(last)}${last.variant?` · ${last.variant}`:''}${last.note?` · ${last.note}`:''}`:'Предыдущих записей по этому упражнению ещё нет.')+`<div style="margin-top:8px"><strong>${targetForToday(ex,last)}</strong></div>`;
     if(ex.variants){$('#variantWrap').classList.remove('hidden');$('#variantSelect').innerHTML=ex.variants.map(v=>`<option>${v}</option>`).join('');if(last?.variant&&ex.variants.includes(last.variant))$('#variantSelect').value=last.variant}else{$('#variantWrap').classList.add('hidden')}
     $('#setRows').innerHTML='';for(let i=0;i<ex.sets;i++){const prev=last?.sets?.[i];const row=document.createElement('div');row.className='set-grid';row.innerHTML=`<div class="set-number">${i+1}</div><input data-w="${i}" type="number" step="0.5" min="0" max="1000" inputmode="decimal" placeholder="${prev?.weight??''}"><input data-r="${i}" type="number" step="1" min="0" max="100" inputmode="numeric" placeholder="${prev?.reps??ex.min}">`;$('#setRows').appendChild(row)}
     $('#backExerciseBtn').disabled=index===0;
